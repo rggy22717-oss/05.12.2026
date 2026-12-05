@@ -1,0 +1,17 @@
+'use strict';
+const levels=[
+{title:'Основы CI/CD',text:'CI — непрерывная интеграция: изменения регулярно объединяются и автоматически проверяются. CD автоматизирует подготовку и публикацию проверенной версии.',items:['Создать репозиторий и ветку main','Добавить workflow в .github/workflows','Настроить push, pull_request и ручной запуск']},
+{title:'Сборка и тесты',text:'Pipeline состоит из jobs. Build подготавливает артефакт, test проверяет качество. Зависимости задаются через needs, воспроизводимость — фиксированной версией Node.js.',items:['Установить Node.js 22','Выполнить npm run build и npm test','Сохранить dist как artifact']},
+{title:'Публикация и безопасность',text:'Deploy получает только проверенный артефакт. Доступы ограничиваются минимальными permissions. Секреты хранятся в настройках GitHub, в документации указываются только имена.',items:['Ограничить публикацию веткой main','Выдать pages: write и id-token: write','Проверить URL, логи и обновить документацию']}
+];
+const cards=[...document.querySelectorAll('.level')];
+cards.forEach(card=>card.addEventListener('click',()=>{const n=Number(card.dataset.level),v=levels[n];cards.forEach((c,i)=>c.classList.toggle('active',i===n));document.querySelector('#detail-tag').textContent='УРОВЕНЬ 0'+(n+1);document.querySelector('#detail-title').textContent=v.title;document.querySelector('#detail-text').textContent=v.text;document.querySelector('#detail-list').replaceChildren(...v.items.map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));}));
+const qs=[
+{q:'Что запускает workflow при отправке изменений?',a:['secret','push','artifact'],c:1,w:'push — событие отправки коммитов в репозиторий.'},
+{q:'Чем secret отличается от variable?',a:['Secret хранит чувствительные данные','Variable всегда зашифрована','Разницы нет'],c:0,w:'Secret предназначен для токенов и паролей; значение нельзя помещать в документацию.'},
+{q:'Когда запускается deploy в этом проекте?',a:['При каждом pull_request','Только вручную','На main после успешных build и test'],c:2,w:'Публикация зависит от build и test и ограничена веткой main.'}
+];let current=0,score=0,answered=false;
+const q=document.querySelector('#question'),answers=document.querySelector('#answers'),feedback=document.querySelector('#feedback'),next=document.querySelector('#next');
+function render(){answered=false;const item=qs[current];q.textContent=item.q;document.querySelector('#counter').textContent='ВОПРОС '+(current+1)+' / 3';feedback.textContent='Выбери один вариант.';next.disabled=true;next.textContent=current===2?'Результат →':'Следующий вопрос →';answers.replaceChildren(...item.a.map((label,i)=>{const b=document.createElement('button');b.textContent=label;b.type='button';b.addEventListener('click',()=>choose(i));return b;}));}
+function choose(i){if(answered)return;answered=true;const item=qs[current];[...answers.children].forEach((b,n)=>{b.disabled=true;if(n===item.c)b.classList.add('correct');else if(n===i)b.classList.add('wrong');});if(i===item.c)score++;feedback.textContent=item.w;next.disabled=false;}
+next.addEventListener('click',()=>{if(!answered)return;if(current<2){current++;render();}else{q.textContent='Результат: '+score+' из 3';answers.replaceChildren();feedback.textContent=score===3?'Отлично — все ответы верны.':'Повтори документацию и попробуй снова.';next.textContent='Пройти заново ↻';next.onclick=()=>{current=0;score=0;next.onclick=null;render();};next.disabled=false;}});render();
